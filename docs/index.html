@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conciliação de Caixa no Varejo | Marcos Sousa</title>
+<meta name="description" content="Estudo de caso: conciliação de caixa de varejo de ponta a ponta com Python, SQL, Excel e Power BI.">
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1d2329; --muted: #5b6670; --line: #e3e1da;
+    --accent: #0f6e5c; --accent-soft: #e2f1ec; --card: #2f5d8a; --pix: #3c9d8b; --cash: #c0612b;
+    --warn-soft: #fbeee5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #13171b; --surface: #1b2127; --ink: #e8ecef; --muted: #9aa6b1; --line: #2c343c;
+      --accent: #4cc2a7; --accent-soft: #1b322d; --card: #6e9fd0; --pix: #5cc2ad; --cash: #e58a55;
+      --warn-soft: #3a2a20;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+  header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--line); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
+  h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.15; margin: 16px 0 12px; letter-spacing: -.02em; }
+  h2 { font-size: clamp(23px, 4vw, 30px); line-height: 1.25; margin: 0 0 14px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 0 0 6px; }
+  .lead { font-size: clamp(17px, 2.4vw, 20px); color: var(--muted); max-width: 720px; margin: 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .btn.primary { color: #0d1a17; } }
+  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 28px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi b { display: block; font-size: clamp(20px, 3.2vw, 26px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 14px; color: var(--muted); }
+  .kpi.neg b { color: var(--cash); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 92px; align-items: center; gap: 10px; margin: 10px 0; font-size: 15px; }
+  .bar-track { height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
+  .bar { height: 100%; border-radius: 7px; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; }
+  .num { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .step > div:last-child, .grid2 > *, .links > *, .kpi { min-width: 0; }
+  .step p { margin: 0 0 6px; color: var(--muted); font-size: 16px; }
+  .tool { font-size: 13px; font-weight: 600; color: var(--accent); }
+  .files { font-size: 14px; }
+  .files { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .files a { overflow-wrap: anywhere; }
+  code { font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg);
+    padding: 1px 5px; border-radius: 4px; }
+  .callout { border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+  .callout.process { background: var(--accent-soft); }
+  .callout.local { background: var(--warn-soft); }
+  .callout h3 { margin-bottom: 4px; }
+  .callout p { margin: 0; }
+  figure { margin: 0 0 28px; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .schema { width: 100%; height: auto; display: block; }
+  .schema .tbl { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+  .schema .fact { fill: var(--accent-soft); stroke: var(--accent); }
+  .schema .hd { font: 700 15px system-ui, sans-serif; fill: var(--ink); }
+  .schema .fd { font: 12.5px ui-monospace, Menlo, Consolas, monospace; fill: var(--muted); }
+  .schema .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .links a { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px; }
+  .links a b { display: block; color: var(--accent); }
+  .links a span { font-size: 14px; color: var(--muted); }
+  .mob-only { display: none; }
+  footer { padding: 32px 0 48px; font-size: 15px; color: var(--muted); }
+  @media (max-width: 760px) {
+    body { font-size: 16px; }
+    header.hero { padding-top: 36px; }
+    section { padding: 36px 0; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .grid2, .links { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 96px 1fr 84px; font-size: 14px; }
+    .kpi b { font-size: 19px; }
+  }
+  @media (max-width: 400px) {
+    .kpis { grid-template-columns: 1fr; }
+    .schema-box { overflow-x: auto; padding: 12px; }
+    .schema { min-width: 560px; }
+    .mob-only { display: inline; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Estudo de caso · Análise de dados</span>
+    <h1>Onde está o dinheiro que falta no caixa?</h1>
+    <p class="lead">Conciliação de caixa de uma loja de varejo, do dado bruto ao painel: cada venda do PDV conferida com a maquininha de cartão, o extrato PIX e a gaveta de dinheiro, com cada diferença apontada por operador, turno e forma de pagamento.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa">Ver o repositório</a>
+      <a class="btn" href="#achados">Ir para os achados</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>O problema</h2>
+    <p>Trabalhei de 2019 a 2026 com atendimento e caixa no varejo. No fim de cada turno, o fechamento era feito na mão: somar as vendas, conferir o comprovante da maquininha, contar a gaveta e, quando não batia, voltar cupom por cupom procurando a diferença.</p>
+    <p>Este projeto automatiza esse trabalho para um <strong>mês inteiro de loja</strong> (outubro/2026, 4 operadores em 2 turnos) e responde à pergunta que o gerente sempre fazia: <strong>onde está o dinheiro que falta, e de quem é o turno?</strong></p>
+    <p class="muted">Os dados, nomes e valores são fictícios e foram gerados com os mesmos tipos de erro dos sistemas reais: datas em formatos diferentes, valores digitados como texto, nomes de operador escritos de várias formas e vendas duplicadas.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>A abordagem em 5 etapas</h2>
+    <ol class="steps">
+      <li class="step"><div class="num">1</div><div>
+        <h3>Limpeza dos dados <span class="tool">· Python (Pandas)</span></h3>
+        <p>Padroniza datas em 3 formatos, valores como "R$ 1.234,56", 13 grafias de operador e 15 de forma de pagamento, e remove 12 vendas duplicadas. Gera um relatório de qualidade.</p>
+        <div class="files"><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/src/limpeza.py">src/limpeza.py</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/scripts/gerar_dados.py">scripts/gerar_dados.py</a></div>
+      </div></li>
+      <li class="step"><div class="num">2</div><div>
+        <h3>Conciliação <span class="tool">· Python (Pandas)</span></h3>
+        <p>Cartão: cada venda precisa ter a transação na maquininha com o mesmo valor. PIX: cada venda precisa estar no extrato. Dinheiro: o total do turno precisa bater com a gaveta (tolerância de R$ 1 para troco).</p>
+        <div class="files"><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/src/conciliacao.py">src/conciliacao.py</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/tree/main/resultados">resultados/</a></div>
+      </div></li>
+      <li class="step"><div class="num">3</div><div>
+        <h3>Banco de dados <span class="tool">· SQL (SQLite)</span></h3>
+        <p>Carrega tudo num modelo estrela e refaz a conciliação em SQL, com JOIN, CTE e função de janela, chegando aos mesmos totais do Python.</p>
+        <div class="files"><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/src/carregar_banco.py">src/carregar_banco.py</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/sql/01_modelo_estrela.sql">01_modelo_estrela.sql</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/sql/02_consultas_conciliacao.sql">02_consultas_conciliacao.sql</a></div>
+      </div></li>
+      <li class="step"><div class="num">4</div><div>
+        <h3>Relatório em Excel <span class="tool">· Excel (openpyxl)</span></h3>
+        <p>Planilha formatada para quem não usa Python, como o gerente e o financeiro: resumo com gráficos, vendas, pendências e gaveta.</p>
+        <div class="files"><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/src/gerar_excel.py">src/gerar_excel.py</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/raw/main/resultados/relatorio_conciliacao.xlsx">relatorio_conciliacao.xlsx</a></div>
+      </div></li>
+      <li class="step"><div class="num">5</div><div>
+        <h3>Painel <span class="tool">· Power BI (DAX)</span></h3>
+        <p>Três páginas: visão geral, diferença por operador e lista de pendências para o supervisor investigar.</p>
+        <div class="files"><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/raw/main/powerbi/conciliacao_caixa.pbix">conciliacao_caixa.pbix</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/powerbi/medidas_dax.md">medidas_dax.md</a><a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/powerbi/ROTEIRO.md">ROTEIRO.md</a></div>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="achados">
+  <div class="wrap">
+    <h2>Os achados</h2>
+    <div class="kpis">
+      <div class="kpi"><b>R$ 226.314,35</b><span>faturamento em 2.403 vendas</span></div>
+      <div class="kpi neg"><b>-R$ 3.190,85</b><span>diferença total (1,41%)</span></div>
+      <div class="kpi"><b>98,42%</b><span>das vendas em cartão e PIX conciliadas</span></div>
+      <div class="kpi neg"><b>Segunda-feira</b><span>pior dia (-R$ 793,12 no mês)</span></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>De onde vem a diferença</h3>
+        <div class="bar-row"><span>Cartão</span><div class="bar-track"><div class="bar" style="width:100%;background:var(--card)"></div></div><span class="val">-R$ 1.610,79</span></div>
+        <div class="bar-row"><span>PIX</span><div class="bar-track"><div class="bar" style="width:56.6%;background:var(--pix)"></div></div><span class="val">-R$ 911,49</span></div>
+        <div class="bar-row"><span>Gaveta</span><div class="bar-track"><div class="bar" style="width:41.5%;background:var(--cash)"></div></div><span class="val">-R$ 668,57</span></div>
+        <p class="muted" style="font-size:15px;margin-top:12px">21 vendas não constam na maquininha, 12 PIX não chegaram ao banco e 13 turnos fecharam com falta na gaveta.</p>
+      </div>
+      <div class="panel">
+        <h3>Diferença por operador</h3>
+        <div class="bar-row"><span>Diego Martins</span><div class="bar-track"><div class="bar" style="width:100%;background:var(--cash)"></div></div><span class="val">-R$ 1.110,19</span></div>
+        <div class="bar-row"><span>Camila Reis</span><div class="bar-track"><div class="bar" style="width:91.3%;background:var(--card)"></div></div><span class="val">-R$ 1.013,82</span></div>
+        <div class="bar-row"><span>Ana Paula</span><div class="bar-track"><div class="bar" style="width:54%;background:var(--card)"></div></div><span class="val">-R$ 599,65</span></div>
+        <div class="bar-row"><span>Bruno Costa</span><div class="bar-track"><div class="bar" style="width:42.1%;background:var(--card)"></div></div><span class="val">-R$ 467,19</span></div>
+        <p class="muted" style="font-size:15px;margin-top:12px">Diego (turno da noite) concentra 35% da diferença do mês.</p>
+      </div>
+    </div>
+
+    <div class="callout process">
+      <h3>Cartão e PIX: problema de processo</h3>
+      <p>As vendas que não chegaram à maquininha ou ao banco aparecem em <strong>todos os operadores</strong>, nos dois turnos. A correção é no processo: conferir o comprovante antes de liberar o cliente e confirmar o PIX na tela do banco.</p>
+    </div>
+    <div class="callout local">
+      <h3>Gaveta: problema localizado</h3>
+      <p>Os <strong>13 turnos com falta</strong> de dinheiro (-R$ 668,57) são <strong>todos do Diego Martins</strong>, em dias diferentes do mês. Falta espalhada costuma ser erro de troco; concentrada em uma pessoa, é um padrão que pede conversa e acompanhamento.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>O painel no Power BI</h2>
+    <figure>
+      <img src="img/painel_visao_geral.png" alt="Página Visão Geral do painel: indicadores, diferença por dia da semana, por operador e por forma de pagamento" width="2255" height="1293" loading="lazy">
+      <figcaption>Visão geral: indicadores do mês, diferença por dia da semana, por operador e por forma de pagamento.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/painel_operadores.png" alt="Página Operadores do painel: tabela da diferença por operador e gráfico de turnos com falta" width="2255" height="1293" loading="lazy">
+      <figcaption>Operadores: diferença de cada operador por forma de pagamento e turnos com falta na gaveta.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/painel_pendencias.png" alt="Página Pendências do painel: lista das vendas pendentes" width="2255" height="1293" loading="lazy">
+      <figcaption>Pendências: as 33 vendas em cartão e PIX que não bateram, da maior para a menor.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>O modelo estrela</h2>
+    <p>No banco, as duas tabelas de fatos (vendas e fechamentos de gaveta) ficam no centro, ligadas às dimensões de data, operador e forma de pagamento. O mesmo modelo alimenta as consultas SQL e o Power BI.</p>
+    <div class="panel schema-box">
+      <svg class="schema" viewBox="0 0 760 390" role="img" aria-label="Diagrama do modelo estrela: fato_vendas e fato_gaveta ligadas a dim_data, dim_operador e dim_forma_pagamento">
+        <path class="ln" d="M190 185 C 240 185, 240 105, 290 105"/>
+        <path class="ln" d="M190 225 C 240 225, 240 305, 290 305"/>
+        <path class="ln" d="M570 85 C 520 85, 520 105, 470 105"/>
+        <path class="ln" d="M570 265 C 520 265, 520 140, 470 140"/>
+        <path class="ln" d="M570 300 L 470 300"/>
+        <g>
+          <rect class="tbl" x="20" y="140" width="170" height="130" rx="10"/>
+          <text class="hd" x="36" y="166">dim_data</text>
+          <text class="fd" x="36" y="192">id_data (PK)</text>
+          <text class="fd" x="36" y="212">data, dia, mes</text>
+          <text class="fd" x="36" y="232">dia_semana</text>
+          <text class="fd" x="36" y="252">fim_de_semana</text>
+        </g>
+        <g>
+          <rect class="tbl fact" x="290" y="30" width="180" height="140" rx="10"/>
+          <text class="hd" x="306" y="56">fato_vendas</text>
+          <text class="fd" x="306" y="82">id_venda (PK)</text>
+          <text class="fd" x="306" y="102">id_data, id_operador,</text>
+          <text class="fd" x="306" y="120">id_forma (FK)</text>
+          <text class="fd" x="306" y="140">valor, valor_recebido</text>
+          <text class="fd" x="306" y="158">status_conciliacao</text>
+        </g>
+        <g>
+          <rect class="tbl fact" x="290" y="230" width="180" height="130" rx="10"/>
+          <text class="hd" x="306" y="256">fato_gaveta</text>
+          <text class="fd" x="306" y="282">id_data,</text>
+          <text class="fd" x="306" y="300">id_operador (FK)</text>
+          <text class="fd" x="306" y="320">esperado, contado</text>
+          <text class="fd" x="306" y="340">diferenca, status</text>
+        </g>
+        <g>
+          <rect class="tbl" x="570" y="30" width="170" height="110" rx="10"/>
+          <text class="hd" x="584" y="56">dim_forma_</text>
+          <text class="hd" x="584" y="74">pagamento</text>
+          <text class="fd" x="584" y="98">id_forma (PK)</text>
+          <text class="fd" x="584" y="118">forma, tipo</text>
+        </g>
+        <g>
+          <rect class="tbl" x="570" y="220" width="170" height="110" rx="10"/>
+          <text class="hd" x="586" y="246">dim_operador</text>
+          <text class="fd" x="586" y="272">id_operador (PK)</text>
+          <text class="fd" x="586" y="292">operador</text>
+          <text class="fd" x="586" y="312">turno</text>
+        </g>
+      </svg>
+    </div>
+    <p class="muted" style="margin-top:12px"><span class="mob-only">Arraste o diagrama para o lado para ver tudo. </span>Explicação completa de cada tabela: <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/docs/modelo_estrela.md">docs/modelo_estrela.md</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Arquivos do projeto</h2>
+    <div class="links">
+      <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa"><b>Repositório</b><span>Código, dados e instruções para rodar</span></a>
+      <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/tree/main/src"><b>Scripts Python</b><span>Limpeza, conciliação, banco e Excel</span></a>
+      <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/blob/main/sql/02_consultas_conciliacao.sql"><b>Consultas SQL</b><span>Conciliação refeita em SQL</span></a>
+      <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/raw/main/resultados/relatorio_conciliacao.xlsx"><b>Planilha Excel</b><span>Baixar o relatório (.xlsx)</span></a>
+      <a href="https://github.com/Marcos-Sousa-EXE/conciliacao-caixa/raw/main/powerbi/conciliacao_caixa.pbix"><b>Painel Power BI</b><span>Baixar o arquivo (.pbix)</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Marcos André Sousa Cardoso</strong> · estudante de Engenharia de Software (Estácio), com experiência em atendimento e caixa no varejo.</p>
+    <p><a href="https://www.linkedin.com/in/marcsou777">LinkedIn</a> · <a href="https://github.com/Marcos-Sousa-EXE">GitHub</a></p>
+    <p>Python · Pandas · SQL · Excel · Power BI. Dados fictícios, apenas para demonstração.</p>
+  </div>
+</footer>
+</body>
+</html>
